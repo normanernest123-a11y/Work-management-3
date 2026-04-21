@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>FlowBoard - Business Work Management Suite | Like Monday.com</title>
+    <!-- Google Fonts + Font Awesome -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Chart.js for insights -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f5f7;
+            color: #172b4d;
+            overflow-x: hidden;
+        }
+
+        /* App Layout */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background: #ffffff;
+            border-right: 1px solid #e9ecf0;
+            padding: 28px 20px;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 40px;
+            color: #0052cc;
+        }
+
+        .logo i {
+            font-size: 1.8rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            margin: 6px 0;
+            border-radius: 12px;
+            color: #44546f;
+            font-weight: 500;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .nav-item i {
+            width: 24px;
+            font-size: 1.2rem;
+        }
+
+        .nav-item.active, .nav-item:hover {
+            background: #e9f0ff;
+            color: #0052cc;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 28px 36px;
+        }
+
+        /* top bar */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .page-title h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: #0052cc;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary:hover {
+            background: #0a42a8;
+            transform: scale(0.98);
+        }
+
+        /* Stats Cards */
+        .stats-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            flex: 1;
+            min-width: 180px;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            border: 1px solid #e9ecf0;
+        }
+
+        .stat-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #6b778c;
+        }
+
+        .stat-number {
+            font-size: 2.4rem;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+
+        /* TASK BOARD (Kanban style) */
+        .board-filters {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 12px;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 40px;
+            border: 1px solid #dfe3e9;
+        }
+
+        .filter-group input, .filter-group select {
+            border: none;
+            background: transparent;
+            padding: 8px;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+        }
+
+        .kanban-board {
+            display: flex;
+            gap: 24px;
+            overflow-x: auto;
+            padding-bottom: 20px;
+        }
+
+        .column {
+            background: #f1f2f4;
+            border-radius: 20px;
+            min-width: 320px;
+            width: 320px;
+            padding: 16px;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 16px;
+            padding: 0 8px;
+        }
+
+        .task-list {
+            min-height: 380px;
+        }
+
+        .task-card {
+            background: white;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            border: 1px solid #e2e6ec;
+            transition: 0.1s;
+            cursor: grab;
+        }
+
+        .task-card:active { cursor: grabbing; }
+
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .task-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            font-size: 0.75rem;
+            color: #5e6c84;
+        }
+
+        .assignee {
+            background: #e9f0ff;
+            padding: 4px 8px;
+            border-radius: 40px;
+            font-weight: 500;
+        }
+
+        .priority {
+            padding: 4px 8px;
+            border-radius: 40px;
+            font-weight: 500;
+        }
+
+        .priority.high { background: #ffeaea; color: #c9372c; }
+        .priority.medium { background: #fff3e0; color: #e68a2e; }
+        .priority.low { background: #e3f7ec; color: #1f845a; }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-card {
+            background: white;
+            width: 500px;
+            max-width: 90%;
+            border-radius: 28px;
+            padding: 28px;
+            animation: fadeIn 0.2s;
+        }
+
+        .modal-card h3 {
+            margin-bottom: 20px;
+        }
+
+        .modal-card input, .modal-card select, .modal-card textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0 16px;
+            border: 1px solid #ccc;
+            border-radius: 12px;
+            font-family: inherit;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        /* Chart Section */
+        .insights-section {
+            margin-top: 48px;
+            background: white;
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid #e9ecf0;
+        }
+
+        canvas#taskChart {
+            max-height: 280px;
+            width: 100%;
+        }
+
+        @media (max-width: 780px) {
+            .sidebar { width: 80px; padding: 20px 8px; }
+            .sidebar .logo span, .sidebar .nav-item span { display: none; }
+            .main-content { margin-left: 80px; padding: 20px; }
+            .nav-item { justify-content: center; }
+            .logo i { margin: 0 auto; }
+        }
+        .footer-note {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6b778c;
+        }
+        .delete-task {
+            color: #c9372c;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <aside class="sidebar">
+        <div class="logo">
+            <i class="fas fa-chalkboard-user"></i>
+            <span>FlowBoard</span>
+        </div>
+        <nav>
+            <div class="nav-item active" data-tab="board">
+                <i class="fas fa-columns"></i><span>Board</span>
+            </div>
+            <div class="nav-item" data-tab="insights">
+                <i class="fas fa-chart-line"></i><span>Insights</span>
+            </div>
+            <div class="nav-item" id="resetDemoBtn">
+                <i class="fas fa-database"></i><span>Reset Demo</span>
+            </div>
+        </nav>
+    </aside>
+    <main class="main-content">
+        <div class="top-bar">
+            <div class="page-title"><h1>Work Management Hub</h1></div>
+            <button class="btn-primary" id="addTaskBtn"><i class="fas fa-plus"></i> New Task</button>
+        </div>
+
+        <div class="stats-row" id="statsContainer">
+            <div class="stat-card"><div class="stat-title">Total Tasks</div><div class="stat-number" id="totalTasks">0</div></div>
+            <div class="stat-card"><div class="stat-title">In Progress</div><div class="stat-number" id="inProgressCount">0</div></div>
+            <div class="stat-card"><div class="stat-title">Completed</div><div class="stat-number" id="completedCount">0</div></div>
+            <div class="stat-card"><div class="stat-title">High Priority</div><div class="stat-number" id="highPriorityCount">0</div></div>
+        </div>
+
+        <!-- BOARD VIEW -->
+        <div id="boardView">
+            <div class="board-filters">
+                <div class="filter-group">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search tasks..." style="width:200px;">
+                </div>
+                <div class="filter-group">
+                    <i class="fas fa-user"></i>
+                    <select id="assigneeFilter"><option value="all">All Assignees</option></select>
+                </div>
+            </div>
+            <div class="kanban-board" id="kanbanBoard"></div>
+        </div>
+
+        <!-- INSIGHTS VIEW (hidden initially) -->
+        <div id="insightsView" style="display: none;">
+            <div class="insights-section">
+                <h3><i class="fas fa-chart-pie"></i> Task Analytics</h3>
+                <canvas id="taskChart" width="400" height="200"></canvas>
+                <div style="margin-top: 20px;"><strong>Recent activity:</strong> <span id="recentActivityLog">-</span></div>
+            </div>
+        </div>
+        <div class="footer-note">© FlowBoard — Enterprise work management · Drag & drop tasks to change status</div>
+    </main>
+</div>
+
+<!-- MODAL for new/edit task -->
+<div id="taskModal" class="modal">
+    <div class="modal-card">
+        <h3 id="modalTitle">Create Task</h3>
+        <input type="text" id="taskTitleInput" placeholder="Task title" autocomplete="off">
+        <textarea id="taskDescInput" rows="2" placeholder="Description..."></textarea>
+        <select id="taskStatusInput">
+            <option value="todo">To Do</option>
+            <option value="inprogress">In Progress</option>
+            <option value="done">Done</option>
+        </select>
+        <select id="taskPriorityInput">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+        </select>
+        <input type="text" id="taskAssigneeInput" placeholder="Assignee name (e.g. Emma, John)">
+        <div class="modal-actions">
+            <button class="btn-primary" id="saveTaskBtn">Save</button>
+            <button id="closeModalBtn" style="background:#e2e6ec; color:#172b4d;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- DATA MODEL ----------
+    let tasks = [
+        { id: "1", title: "Design homepage mockup", description: "Create wireframes for new landing page", status: "todo", priority: "high", assignee: "Emma", createdAt: new Date().toISOString() },
+        { id: "2", title: "Backend API integration", description: "Connect tasks to REST endpoints", status: "inprogress", priority: "medium", assignee: "Liam", createdAt: new Date().toISOString() },
+        { id: "3", title: "User testing session", description: "Gather feedback from beta users", status: "done", priority: "low", assignee: "Sophia", createdAt: new Date().toISOString() },
+        { id: "4", title: "Update documentation", description: "Write API docs for v2", status: "todo", priority: "medium", assignee: "Noah", createdAt: new Date().toISOString() },
+        { id: "5", title: "Performance audit", description: "Check load times and optimize", status: "inprogress", priority: "high", assignee: "Emma", createdAt: new Date().toISOString() }
+    ];
+
+    let nextId = 6;
+
+    // Status labels mapping
+    const statusMap = { todo: "To Do", inprogress: "In Progress", done: "Completed" };
+    const statusOrder = ["todo", "inprogress", "done"];
+
+    // Helper: save to localStorage for persistence
+    function saveToLocal() {
+        localStorage.setItem("flowboard_tasks", JSON.stringify(tasks));
+    }
+
+    function loadFromLocal() {
+        const stored = localStorage.getItem("flowboard_tasks");
+        if (stored) {
+            tasks = JSON.parse(stored);
+            nextId = tasks.length > 0 ? Math.max(...tasks.map(t => parseInt(t.id) || 0)) + 1 : 6;
+        } else {
+            // initial demo set
+            tasks = tasks;
+            nextId = 6;
+        }
+    }
+
+    // DOM elements
+    const boardContainer = document.getElementById("kanbanBoard");
+    const totalTasksSpan = document.getElementById("totalTasks");
+    const inProgressSpan = document.getElementById("inProgressCount");
+    const completedSpan = document.getElementById("completedCount");
+    const highPrioritySpan = document.getElementById("highPriorityCount");
+    const searchInput = document.getElementById("searchInput");
+    const assigneeFilter = document.getElementById("assigneeFilter");
+    const boardViewDiv = document.getElementById("boardView");
+    const insightsViewDiv = document.getElementById("insightsView");
+    const addTaskBtn = document.getElementById("addTaskBtn");
+    const taskModal = document.getElementById("taskModal");
+    const saveTaskBtn = document.getElementById("saveTaskBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const modalTitle = document.getElementById("modalTitle");
+    const taskTitleInput = document.getElementById("taskTitleInput");
+    const taskDescInput = document.getElementById("taskDescInput");
+    const taskStatusInput = document.getElementById("taskStatusInput");
+    const taskPriorityInput = document.getElementById("taskPriorityInput");
+    const taskAssigneeInput = document.getElementById("taskAssigneeInput");
+    let editingTaskId = null;
+    let chartInstance = null;
+
+    // update stats, filters, board
+    function refreshAll() {
+        updateStats();
+        updateAssigneeFilterOptions();
+        renderBoard();
+        updateInsightsChart();
+        updateActivityLog();
+        saveToLocal();
+    }
+
+    function updateStats() {
+        const total = tasks.length;
+        const inProgress = tasks.filter(t => t.status === "inprogress").length;
+        const completed = tasks.filter(t => t.status === "done").length;
+        const highPriority = tasks.filter(t => t.priority === "high").length;
+        totalTasksSpan.innerText = total;
+        inProgressSpan.innerText = inProgress;
+        completedSpan.innerText = completed;
+        highPrioritySpan.innerText = highPriority;
+    }
+
+    function updateAssigneeFilterOptions() {
+        const assignees = [...new Set(tasks.map(t => t.assignee).filter(a => a && a.trim() !== ""))];
+        const currentVal = assigneeFilter.value;
+        assigneeFilter.innerHTML = '<option value="all">All Assignees</option>';
+        assignees.forEach(ass => {
+            const opt = document.createElement("option");
+            opt.value = ass;
+            opt.textContent = ass;
+            assigneeFilter.appendChild(opt);
+        });
+        if (assignees.includes(currentVal)) assigneeFilter.value = currentVal;
+        else assigneeFilter.value = "all";
+    }
+
+    function getFilteredTasks() {
+        let filtered = [...tasks];
+        const searchTerm = searchInput.value.toLowerCase();
+        if (searchTerm) {
+            filtered = filtered.filter(t => t.title.toLowerCase().includes(searchTerm) || (t.description && t.description.toLowerCase().includes(searchTerm)));
+        }
+        const assigneeVal = assigneeFilter.value;
+        if (assigneeVal !== "all") {
+            filtered = filtered.filter(t => t.assignee === assigneeVal);
+        }
+        return filtered;
+    }
+
+    function renderBoard() {
+        boardContainer.innerHTML = "";
+        const filteredTasks = getFilteredTasks();
+        for (let statusKey of statusOrder) {
+            const columnTasks = filteredTasks.filter(t => t.status === statusKey);
+            const columnDiv = document.createElement("div");
+            columnDiv.className = "column";
+            columnDiv.setAttribute("data-status", statusKey);
+            columnDiv.innerHTML = `
+                <div class="column-header">
+                    <span>${statusMap[statusKey]}</span>
+                    <span>${columnTasks.length}</span>
+                </div>
+                <div class="task-list" data-status="${statusKey}"></div>
+            `;
+            const taskListDiv = columnDiv.querySelector(".task-list");
+            columnTasks.forEach(task => {
+                const taskCard = createTaskCard(task);
+                taskListDiv.appendChild(taskCard);
+            });
+            // Drag & drop handlers on column
+            taskListDiv.addEventListener("dragover", (e) => {
+                e.preventDefault();
+            });
+            taskListDiv.addEventListener("drop", (e) => {
+                e.preventDefault();
+                const draggedId = e.dataTransfer.getData("text/plain");
+                const newStatus = statusKey;
+                const taskToUpdate = tasks.find(t => t.id === draggedId);
+                if (taskToUpdate && taskToUpdate.status !== newStatus) {
+                    taskToUpdate.status = newStatus;
+                    refreshAll();
+                }
+            });
+            boardContainer.appendChild(columnDiv);
+        }
+    }
+
+    function createTaskCard(task) {
+        const card = document.createElement("div");
+        card.className = "task-card";
+        card.setAttribute("draggable", "true");
+        card.setAttribute("data-id", task.id);
+        const priorityClass = task.priority === "high" ? "high" : (task.priority === "medium" ? "medium" : "low");
+        card.innerHTML = `
+            <div class="task-title">${escapeHtml(task.title)}</div>
+            <div class="task-meta">
+                <span class="assignee"><i class="fas fa-user-circle"></i> ${escapeHtml(task.assignee || "Unassigned")}</span>
+                <span class="priority ${priorityClass}">${task.priority.toUpperCase()}</span>
+            </div>
+            <div style="display:flex; justify-content: flex-end; margin-top: 8px; gap: 8px;">
+                <button class="edit-task-btn" data-id="${task.id}" style="background:none; border:none; color:#0052cc; cursor:pointer;"><i class="fas fa-edit"></i></button>
+                <button class="delete-task-btn" data-id="${task.id}" style="background:none; border:none; color:#c9372c; cursor:pointer;"><i class="fas fa-trash-alt"></i></button>
+            </div>
+        `;
+        card.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("text/plain", task.id);
+            card.style.opacity = "0.5";
+        });
+        card.addEventListener("dragend", () => { card.style.opacity = "1"; });
+        // Edit and delete listeners
+        const editBtn = card.querySelector(".edit-task-btn");
+        editBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openEditModal(task.id);
+        });
+        const delBtn = card.querySelector(".delete-task-btn");
+        delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (confirm("Delete this task?")) {
+                tasks = tasks.filter(t => t.id !== task.id);
+                refreshAll();
+            }
+        });
+        return card;
+    }
+
+    function openEditModal(id) {
+        const task = tasks.find(t => t.id === id);
+        if (!task) return;
+        editingTaskId = id;
+        modalTitle.innerText = "Edit Task";
+        taskTitleInput.value = task.title;
+        taskDescInput.value = task.description || "";
+        taskStatusInput.value = task.status;
+        taskPriorityInput.value = task.priority;
+        taskAssigneeInput.value = task.assignee || "";
+        taskModal.style.display = "flex";
+    }
+
+    function openCreateModal() {
+        editingTaskId = null;
+        modalTitle.innerText = "Create New Task";
+        taskTitleInput.value = "";
+        taskDescInput.value = "";
+        taskStatusInput.value = "todo";
+        taskPriorityInput.value = "medium";
+        taskAssigneeInput.value = "";
+        taskModal.style.display = "flex";
+    }
+
+    function saveTaskFromModal() {
+        const title = taskTitleInput.value.trim();
+        if (!title) { alert("Task title required"); return; }
+        const description = taskDescInput.value;
+        const status = taskStatusInput.value;
+        const priority = taskPriorityInput.value;
+        const assignee = taskAssigneeInput.value.trim() || "Unassigned";
+        if (editingTaskId) {
+            const taskIndex = tasks.findIndex(t => t.id === editingTaskId);
+            if (taskIndex !== -1) {
+                tasks[taskIndex] = { ...tasks[taskIndex], title, description, status, priority, assignee };
+            }
+        } else {
+            const newTask = {
+                id: String(nextId++),
+                title,
+                description,
+                status,
+                priority,
+                assignee,
+                createdAt: new Date().toISOString()
+            };
+            tasks.push(newTask);
+        }
+        taskModal.style.display = "none";
+        refreshAll();
+    }
+
+    function updateInsightsChart() {
+        const todoCount = tasks.filter(t => t.status === "todo").length;
+        const inProgCount = tasks.filter(t => t.status === "inprogress").length;
+        const doneCount = tasks.filter(t => t.status === "done").length;
+        const ctx = document.getElementById("taskChart").getContext("2d");
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['To Do', 'In Progress', 'Completed'],
+                datasets: [{
+                    data: [todoCount, inProgCount, doneCount],
+                    backgroundColor: ['#ffb3b3', '#ffd966', '#9ad0a5'],
+                    borderWidth: 0
+                }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+    }
+
+    function updateActivityLog() {
+        const recent = [...tasks].sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 3);
+        if (recent.length) {
+            const logText = recent.map(t => `"${t.title}" (${statusMap[t.status]})`).join(" · ");
+            document.getElementById("recentActivityLog").innerText = logText;
+        } else {
+            document.getElementById("recentActivityLog").innerText = "No recent tasks";
+        }
+    }
+
+    function switchTab(tabId) {
+        if (tabId === 'board') {
+            boardViewDiv.style.display = "block";
+            insightsViewDiv.style.display = "none";
+            renderBoard();
+        } else if (tabId === 'insights') {
+            boardViewDiv.style.display = "none";
+            insightsViewDiv.style.display = "block";
+            updateInsightsChart();
+            updateActivityLog();
+        }
+    }
+
+    // Reset demo data
+    function resetToDemo() {
+        tasks = [
+            { id: "1", title: "Design homepage mockup", description: "Create wireframes for new landing page", status: "todo", priority: "high", assignee: "Emma", createdAt: new Date().toISOString() },
+            { id: "2", title: "Backend API integration", description: "Connect tasks to REST endpoints", status: "inprogress", priority: "medium", assignee: "Liam", createdAt: new Date().toISOString() },
+            { id: "3", title: "User testing session", description: "Gather feedback from beta users", status: "done", priority: "low", assignee: "Sophia", createdAt: new Date().toISOString() },
+            { id: "4", title: "Update documentation", description: "Write API docs for v2", status: "todo", priority: "medium", assignee: "Noah", createdAt: new Date().toISOString() },
+            { id: "5", title: "Performance audit", description: "Check load times and optimize", status: "inprogress", priority: "high", assignee: "Emma", createdAt: new Date().toISOString() }
+        ];
+        nextId = 6;
+        refreshAll();
+    }
+
+    // Event listeners
+    function bindGlobalEvents() {
+        document.querySelectorAll(".nav-item").forEach(item => {
+            item.addEventListener("click", (e) => {
+                const tab = item.getAttribute("data-tab");
+                if (tab === "board" || tab === "insights") switchTab(tab);
+                document.querySelectorAll(".nav-item").forEach(nav => nav.classList.remove("active"));
+                item.classList.add("active");
+            });
+        });
+        document.getElementById("resetDemoBtn").addEventListener("click", () => {
+            resetToDemo();
+        });
+        addTaskBtn.addEventListener("click", openCreateModal);
+        saveTaskBtn.addEventListener("click", saveTaskFromModal);
+        closeModalBtn.addEventListener("click", () => { taskModal.style.display = "none"; });
+        window.addEventListener("click", (e) => { if (e.target === taskModal) taskModal.style.display = "none"; });
+        searchInput.addEventListener("input", () => renderBoard());
+        assigneeFilter.addEventListener("change", () => renderBoard());
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // Initialize
+    loadFromLocal();
+    bindGlobalEvents();
+    refreshAll();
+    switchTab('board');
+</script>
+</body>
+</html>
